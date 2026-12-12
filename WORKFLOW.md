@@ -52,6 +52,33 @@ The roadmap is an orientation and revision tool, not a fixed procedure whose com
 
 For the current meal-planner, finish the primary user's useful household app first. Its [post-launch review](projects/meal-planner/ROADMAP.md) owns evaluation of this approach and the later copy/customization/reuse direction. Do not start a generic framework or add all storage providers now. Extract a provisional reusable application structure and delivery method from actual results; their transfer to a different app remains unverified until tried.
 
+### 改修の検証と分担
+
+2026-12-12 試行開始。新規アプリの最初の動作確認と既存改修で以下を使う。後続の配備・復旧・利用者確認も適用する。
+
+1. **着手時**　担当AIは元の依頼から「誰がどこで何をすると、何が変わり、何が保たれるか」を一例と反例で既存Issue/PRに固定する。意味が分かれる場合だけ判断を求める。稼働版と隔離コピーの一致、必要な権限、合成データ、既存テストの実行方法を確認。変更がデータに及ぶなら元の粒度・履歴・再集計、増加時の読取負担も点検する。
+2. **実装と反復**　変更箇所と依存先から対象テストを選ぶ。修正前の再現を確認し、候補の変更ごとに対象だけを実行。失敗時は原因仮説と次の差分を残して再試行。同一失敗が連続、または対象3回（初回と再試行2回）で自動反復終了。原因・環境・要件を切り分け、追加実行の根拠を記録。接続不良で機能テストを繰り返さない。
+3. **候補確定**　対象成功後、同じ候補で全回帰を原則1回。全回帰失敗後の修正は対象から再開、全回帰は計2回まで。候補・入力・環境の版を結果に付け、変更時は古い合格を流用しない。件数減少、skip、テストや期待値の変更理由を確認。重要な未検証項目は保留。詳細ログは隔離側に残し、AIには件数と初発の失敗、必要な周辺だけ渡す。
+4. **レビューと差し戻し**　実装担当から検証担当へ元の条件、版、差分、テスト変更、実測結果を渡す。保存・削除・認証・移行・テスト緩和は、利用可能で許可された別担当に読み取り専用で反例と復旧を確認させる。指摘には再現条件を求め、再現したら実装へ戻す。別担当を使えない場合は別入力の機械試験と自己点検を記録し、独立確認は未実施とする。重大な疑義が残るときは配備保留。利用者には実機の操作感と採否など本人にしか判断できない点を渡す。
+5. **試行の評価**　既存Issue/PRに対象・全回帰の実行回数、失敗理由、差し戻し、本人の再指示、実測できたクレジット差（観測不能なら不明）、配備後の不具合を残す。次の同程度の改修で比較し、回数上限を見直す。テスト件数から料金を換算しない。
+
+#### Nodeでの実行
+
+[check.mjs](scripts/check.mjs)を隔離した作業場所へ取得。Node標準のテストランナーを使える場合、担当AIが対象と全回帰を次の順で実行する。ファイル名は実際の対象に置換。必要な環境変数やビルドはプロジェクトの手順に従う。
+
+```sh
+node check.mjs ../attempts.json focus tests/changed.test.mjs
+node check.mjs ../attempts.json full
+```
+
+状態ファイルは案件ごとに一つ、非公開で直列使用。途中再開でも引き継ぐ。終了値0はテスト通過、1は失敗、2は順序・予算等の停止。120秒、出力8MiBを初期上限とする。初発の失敗行で重複検出するため原因は別途確認。独自ランナーの場合は既存コマンドで同じ判定を記録する。スクリプトの適用範囲は呼び出した試験のみ。全件の網羅、版の一致、実機、請求額は別途照合。
+
+#### アプリ開発の未解決課題
+
+- 非公開ソースと実行環境を継続利用できる場合に、変更時フック・CI・配備前の強制チェックを検討。実行枠と権限を確認し、家庭データを外部へ送らない。現状は担当が起動する試行。
+- 別担当でも同じ見落としが続いたら異種モデルで匿名化差分を比較する。Claude Code採用には利用資格・費用・ソース共有範囲の判断が必要。比較は検出できた欠陥と追加費用で行う。
+- 実端末・宅外経路の自動試験は接続可能な検証環境が前提。実測費用の自動停止は案件別使用量を取得できる環境が前提。いずれも未導入。
+
 ### Application updates — AI-led verification and user checks
 
 Apply when the AI takes up an authorized change to an existing app that can affect its behavior, delivery, runtime, configuration, storage, or data format. Start before the first edit or deployment action, including configuration-only changes and prepared releases. For an update already in progress, reconcile the baseline and evidence before the next material action. Documentation-only edits without app impact need no app release check. The app's existing Issue/PR, roadmap and release boundaries govern the work.
