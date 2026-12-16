@@ -52,6 +52,8 @@ The roadmap is an orientation and revision tool, not a fixed procedure whose com
 
 For the current meal-planner, finish the primary user's useful household app first. Its [post-launch review](projects/meal-planner/ROADMAP.md) owns evaluation of this approach and the later copy/customization/reuse direction. Do not start a generic framework or add all storage providers now. Extract a provisional reusable application structure and delivery method from actual results; their transfer to a different app remains unverified until tried.
 
+改修で再利用できる制約・失敗・復旧条件が判明したら、その案件の既存記録に公開可能な範囲で実証状況と根拠を残す。移動・訂正時は通常入口から再確認し、別の台帳は増やさない。
+
 ### 改修の検証と分担
 
 初回案や環境質問の前に、該当する実装・配備・障害記録を確認する。別案件の同じ操作や制約に関する知見が利用できる場合は、再利用条件と未検証の差を確認する。例として、保存や在庫操作では既存の二重適用防止を先に確認し、同一操作の再送、同じ識別子で内容が違う場合、同内容の別操作を区別する。確定前の中断と確定後の応答消失で復旧方法が変わるかを、該当改修の検証に含める。新たに得た一般化可能な条件・反例は既存の改修記録に残す。個人情報や非公開の参照先は掲載しない。
