@@ -56,6 +56,8 @@ For the current meal-planner, finish the primary user's useful household app fir
 
 ### 改修の検証と分担
 
+更新担当は停止前・完了前に[配備前後の判定](#配備前後の判定)を使う。こさじは専用の接続確認も必須。
+
 初回案や環境質問の前に、該当する実装・配備・障害記録を確認する。別案件の同じ操作や制約に関する知見が利用できる場合は、再利用条件と未検証の差を確認する。例として、保存や在庫操作では既存の二重適用防止を先に確認し、同一操作の再送、同じ識別子で内容が違う場合、同内容の別操作を区別する。確定前の中断と確定後の応答消失で復旧方法が変わるかを、該当改修の検証に含める。新たに得た一般化可能な条件・反例は既存の改修記録に残す。個人情報や非公開の参照先は掲載しない。
 
 2026-12-12 試行開始。新規アプリの最初の動作確認と既存改修で以下を使う。後続の配備・復旧・利用者確認も適用する。
@@ -96,6 +98,27 @@ Use the existing implementation Issue or PR for per-update evidence and user-che
 **First live application:** Use the next authorized real app update in Creative Lab, with kosaji-biyori as the first candidate if its update is taken up first. In that update's Issue/PR, record whether impact and recovery were assessed before the applicable action, whether the AI ran and recorded its checks first, and whether any human-only check was requested proactively and resolved. Compare with the previous comparable update when evidence is available. Note status prompting, rework or waiting still required of the user. If no human-only check arose, report that branch as unexercised and check it when it first occurs. A written workflow alone is not live evidence.
 
 This applies the [ANO Protocol](https://github.com/rolo9/ai-native-os/blob/main/00_System/AI-Collaboration-and-Context-Protocol.md) and [Controller](https://github.com/rolo9/ai-native-os/blob/main/00_System/Controller.md) to app maintenance. Existing authority, release, privacy and recovery boundaries govern each action. A test request conveys what to verify. Any change that needs a Human decision is presented separately with the decision and consequence.
+
+### 配備前後の判定
+
+担当AIは依頼に省略があっても、ロードマップと最新Issueの後続訂正・復旧まで読む。利用者が普段開く入口、保持するデータ、実際の操作と失敗例を特定。更新前と同じ経路で更新後も再読込・保存済み内容・代表操作を確認する。管理画面、HTTP 200、プロセス稼働、ログイン画面だけでは代用不可。新規初回は旧版がないためこの更新用判定は使わず、通常入口で初回表示・再読込・代表操作と撤退方法を確認する。
+
+**転送は停止前に終える。** 作業側で承認物の版・照合値と配置済みファイルを確認。一致なら転送不要。未着なら実行環境と利用者端末を区別し、既存の許可済み共有先へのコピー、または端末から管理画面へのアップロードのうち利用可能で短い経路を一つ選ぶ。作業環境で読めても端末にあるとは限らない。権限やファイル選択が障壁なら、理由・対象・配置先を示しその一操作だけ本人へ。接続先の新設や公開、重複転送をしない。着地後の照合は担当が再開し、内容・差分・旧版・退避先・復旧方法・保留中の保存を確認してから停止。停止が必要なバックアップは正常停止後、差し替え前に実体確認。判定不能なら書き換えない。
+
+**更新の検収**　担当が[判定器](scripts/release-check.mjs)を非公開の作業場所で実行。本人に入力させない。次の雛形に実測だけを入れる。例の usual は実利用入口。別経路は extraRoutes に列挙し両時点の routes に同名の結果を追加。こさじは kosaji 指定で usual＝通常HTTPS、lan＝宅内の両方が必須。内部確認は[従来の必須手順](#こさじ日和--更新再起動後の外部接続確認毎回必須)も実施する。
+
+```json
+{"previous":"","release":"","incidentReview":"","delivery":"","recovery":"","ready":false,"extraRoutes":[],
+ "before":{"version":"","routes":{"usual":{"reload":false,"data":false,"action":false,"proof":""}}},
+ "after":{"version":"","routes":{"usual":{"reload":false,"data":false,"action":false,"proof":""}},
+ "backup":"","deployed":"","preserved":"","device":false,"deviceProof":""},"verified":false}
+```
+
+- previous/release は稼働版と候補版。incidentReview は前の障害と対策、delivery は受渡し元・着地照合結果、recovery は戻し方。ready は停止前条件を満たした時だけ真。proof は日時・入口の別名と観測結果。実URLや家庭の内容は公開しない。
+- backup は退避実体、deployed は稼働版の照合、preserved は前後比較の証拠。verified は退避・適用・保持・対象試験がすべて合格した時だけ真。こさじは after に running、selfOnline、healthResolved、serve、upstream、date、stockFirst、cancel の真偽を追加。順に接続稼働、NAS自身オンライン、未解決警告なし、転送先、内部応答、当日、ストック初期表示、取消。実機は証拠付きで別表示。
+- 停止前に `node release-check.mjs before kosaji < evidence.json`、反映後に before を保持して同じコマンドの before を after に替える。他アプリは kosaji を app に替える。失敗時は不足を解消するまで次へ進まない。更新前不通は保留。反映後不通は適用済み・検収未了。障害復旧は別記し、事前確認を後から合格にしない。担当検収済みでも実機未確認を区別する。
+- 実行できない時は同じ項目を手動照合し手動と明記。確認不能は未了。結果をIssueと本人報告で統一し、未了なら終了を勧めない。判定器は申告の欠落検出のみ。自動疎通・配備の強制停止・証拠の真偽判定はしない。[合成試験](scripts/release-check.test.mjs)の再実行は判定器変更時だけ。
+- 次回は本人の介入内容、転送回数・やり直し、停止時間、通常経路の検出結果、本人が先に見つけた不具合を既存の作業記録に残す。二重入力や手戻りが増えたら不要な転記を削る。通常経路の確認は残す。
 
 ### こさじ日和 — 更新・再起動後の外部接続確認（毎回必須）
 
